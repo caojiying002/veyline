@@ -43,4 +43,6 @@
     <string name="login_name_label">请输入用户名</string>
     <string name="login_password_label">请输入密码</string>
 
+    <string name="profile_logged_out_title">登录后体验更多功能</string>
+
 </resources>
