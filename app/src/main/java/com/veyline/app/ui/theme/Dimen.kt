@@ -3,6 +3,7 @@ package com.veyline.app.ui.theme
 import androidx.compose.ui.unit.dp
 
 // Common spacings
+val SpacingExtraSmall = 2.dp
 val SpacingSmall = 4.dp
 val SpacingMedium = 8.dp
 val SpacingLarge = 16.dp

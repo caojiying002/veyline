@@ -1,5 +1,7 @@
 package com.veyline.app.feature.profile.presentation
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,17 +18,22 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -34,13 +41,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.veyline.app.R
+import com.veyline.app.feature.profile.domain.model.Membership
+import com.veyline.app.feature.profile.domain.model.UserProfile
 import com.veyline.app.ui.components.AppButton
 import com.veyline.app.ui.components.AppCard
 import com.veyline.app.ui.components.AppErrorContent
@@ -50,8 +59,10 @@ import com.veyline.app.ui.theme.CardContentPaddingHorizontal
 import com.veyline.app.ui.theme.DefaultHorizontalSpace
 import com.veyline.app.ui.theme.DividerHeightHalf
 import com.veyline.app.ui.theme.SpacingExtraLarge
+import com.veyline.app.ui.theme.SpacingExtraSmall
 import com.veyline.app.ui.theme.SpacingLarge
 import com.veyline.app.ui.theme.SpacingMedium
+import com.veyline.app.ui.theme.SpacingSmall
 import com.veyline.app.ui.theme.ToolbarHeight
 import com.veyline.app.ui.theme.VeylineTextStyles
 import com.veyline.app.ui.theme.VeylineTheme
@@ -60,6 +71,10 @@ private const val VIEW_MODEL_KEY = "profile"
 
 /** 资料卡片设置一个最小高度，避免卡片过扁 */
 private val ProfileCardMinHeight = 180.dp
+
+private val ProfileStatsMinHeight = 80.dp
+
+private val ProfileIconSize = 16.sp
 
 @Composable
 fun ProfileRoute(
@@ -129,6 +144,7 @@ fun ProfileScreen(
                 accountState = uiState.accountState,
                 onLoginClick = onLoginClick,
                 onRegisterClick = onRegisterClick,
+                onRefreshClick = onRefreshClick,
                 onRetryClick = onRetryClick,
                 modifier = Modifier.padding(
                     horizontal = DefaultHorizontalSpace,
@@ -171,6 +187,7 @@ private fun ProfileAccountSection(
     accountState: ProfileAccountState,
     onLoginClick: () -> Unit,
     onRegisterClick: () -> Unit,
+    onRefreshClick: () -> Unit,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -190,6 +207,7 @@ private fun ProfileAccountSection(
         is ProfileAccountState.LoggedIn -> {
             ProfileLoggedInCard(
                 loadState = accountState.loadState,
+                onRefreshClick = onRefreshClick,
                 onRetryClick = onRetryClick,
                 modifier = modifier,
             )
@@ -253,6 +271,7 @@ private fun ProfileLoggedOutCard(
 @Composable
 private fun ProfileLoggedInCard(
     loadState: ProfileLoadState,
+    onRefreshClick: () -> Unit,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -272,7 +291,156 @@ private fun ProfileLoggedInCard(
                     modifier = Modifier.heightIn(min = ProfileCardMinHeight),
                 )
 
-            is ProfileLoadState.Success -> Unit // TODO 资料内容
+            is ProfileLoadState.Success ->
+                ProfileInfoContent(
+                    profile = loadState.profile,
+                    onRefreshClick = onRefreshClick,
+                )
         }
+    }
+}
+
+@Composable
+private fun ProfileInfoContent(
+    profile: UserProfile,
+    onRefreshClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val isVip = profile.membership is Membership.Vip
+
+        // TODO Text()
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ProfileIconText(
+                iconRes = R.drawable.ic_user,
+                text = profile.name,
+                // 会员标签优先测量，长用户名只占剩余宽度
+                modifier = Modifier.weight(1f, fill = false),
+            )
+
+            ProfileIconText(
+                iconRes = R.drawable.ic_vip,
+                text = stringResource(
+                    if (isVip) {
+                        R.string.profile_membership_vip
+                    } else {
+                        R.string.profile_membership_regular
+                    },
+                ),
+                textColor = if (isVip) VeylineTheme.colors.primary else VeylineTheme.colors.textContent,
+            )
+        }
+
+        when (val membership = profile.membership) {
+            Membership.Regular -> ProfileUpgradePrompt(onRefreshClick = onRefreshClick)
+
+            is Membership.Vip -> {
+                // TODO 有效期
+            }
+        }
+
+        // TODO 分割线
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = ProfileStatsMinHeight),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ProfileStatItem(
+                value = profile.score,
+                labelRes = R.string.profile_stat_score,
+                modifier = Modifier.weight(1f),
+            )
+
+            ProfileStatItem(
+                value = profile.publishedInfoCount,
+                labelRes = R.string.profile_stat_published_info,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProfileUpgradePrompt(
+    onRefreshClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // TODO Text()
+
+    // TODO Text()
+}
+
+@Composable
+private fun ProfileIconText(
+    @DrawableRes iconRes: Int,
+    text: String,
+    modifier: Modifier = Modifier,
+    textColor: Color = VeylineTheme.colors.textContent,
+    iconContentDescription: String? = null,
+) {
+    val iconSize = with(LocalDensity.current) { ProfileIconSize.toDp() }
+
+    Row(
+        // 合并语义，读屏时连读图标描述和文字
+        modifier = modifier
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = SpacingSmall),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+
+        Icon(
+            painter = painterResource(iconRes),
+            tint = textColor,
+            contentDescription = iconContentDescription,
+            modifier = Modifier.size(iconSize),
+        )
+
+        Spacer(modifier = Modifier.width(SpacingExtraSmall))
+
+        Text(
+            text = text,
+            style = VeylineTextStyles.Body,
+            color = textColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun ProfileStatItem(
+    value: Int,
+    @StringRes labelRes: Int,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        // 合并语义，读屏时连读数值和名称
+        modifier = modifier.semantics(mergeDescendants = true) {},
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = value.toString(),
+            style = VeylineTextStyles.ItemTitle,
+            color = VeylineTheme.colors.textContent,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+        )
+
+        Spacer(modifier = Modifier.height(SpacingSmall))
+
+        Text(
+            text = stringResource(labelRes),
+            style = VeylineTextStyles.Body,
+            color = VeylineTheme.colors.textContent,
+            maxLines = 1,
+        )
     }
 }

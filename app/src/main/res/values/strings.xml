@@ -44,5 +44,9 @@
     <string name="login_password_label">请输入密码</string>
 
     <string name="profile_logged_out_title">登录后体验更多功能</string>
+    <string name="profile_membership_vip">VIP会员</string>
+    <string name="profile_membership_regular">普通会员</string>
+    <string name="profile_stat_score">积分</string>
+    <string name="profile_stat_published_info">信息</string>
 
 </resources>
