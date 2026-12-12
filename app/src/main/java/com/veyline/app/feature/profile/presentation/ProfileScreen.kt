@@ -192,6 +192,9 @@ private fun ProfileTopBar(
     }
 }
 
+/**
+ * 个人中心顶部的账号区域，按账号状态显示未登录卡片或已登录卡片；初始化中不显示内容
+ */
 @Composable
 private fun ProfileAccountSection(
     accountState: ProfileAccountState,
@@ -230,7 +233,6 @@ private fun ProfileAccountSection(
  *
  * @param onLoginClick 点击登录按钮时执行的操作
  * @param onRegisterClick 点击注册按钮时执行的操作
- * @param modifier 应用于卡片的 [Modifier]
  */
 @Composable
 private fun ProfileLoggedOutCard(
@@ -278,6 +280,12 @@ private fun ProfileLoggedOutCard(
     }
 }
 
+/**
+ * 已登录时的个人资料卡片，按加载状态显示加载中、错误提示或资料内容
+ *
+ * @param onRefreshClick 普通用户升级VIP后点击刷新资料时执行的操作
+ * @param onRetryClick 加载失败后点击重试时执行的操作
+ */
 @Composable
 private fun ProfileLoggedInCard(
     loadState: ProfileLoadState,
@@ -310,6 +318,11 @@ private fun ProfileLoggedInCard(
     }
 }
 
+/**
+ * 个人资料加载成功后的卡片内容：欢迎语、会员身份、有效期或升级提示，以及积分统计
+ *
+ * @param onRefreshClick 普通用户升级VIP后点击刷新资料时执行的操作
+ */
 @Composable
 private fun ProfileInfoContent(
     profile: UserProfile,
@@ -322,6 +335,7 @@ private fun ProfileInfoContent(
     ) {
         val isVip = profile.membership is Membership.Vip
 
+        // 欢迎标题
         Text(
             text = stringResource(
                 if (isVip) {
@@ -337,6 +351,7 @@ private fun ProfileInfoContent(
             modifier = Modifier.padding(vertical = SpacingMedium),
         )
 
+        // 用户名与会员身份
         Row(
             modifier = Modifier.padding(vertical = SpacingMedium),
             verticalAlignment = Alignment.CenterVertically,
@@ -361,29 +376,81 @@ private fun ProfileInfoContent(
             )
         }
 
+        // 普通用户显示升级提示，VIP 显示有效期
         when (val membership = profile.membership) {
-            Membership.Regular -> ProfileUpgradePrompt(onRefreshClick = onRefreshClick)
+            Membership.Regular -> {
+                // 升级提示
+                Text(
+                    text = stringResource(R.string.profile_upgrade_hint),
+                    style = VeylineTextStyles.Body,
+                    color = VeylineTheme.colors.primary,
+                    textAlign = TextAlign.Center,
+                )
 
-            is Membership.Vip -> ProfileVipExpiry(membership.expiry)
+                // 升级后手动刷新资料
+                Text(
+                    text = stringResource(R.string.profile_refresh_after_upgrade),
+                    style = VeylineTextStyles.Body,
+                    color = VeylineTheme.colors.primary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onRefreshClick,
+                        )
+                        // padding 放在 clickable 之后，内边距也算点击区域
+                        .padding(SpacingMedium),
+                )
+            }
+
+            is Membership.Vip -> {
+                val expiryText = when (val expiry = membership.expiry) {
+                    // 有效期未知时不显示
+                    VipExpiry.Unknown -> null
+
+                    VipExpiry.Permanent -> stringResource(R.string.profile_vip_expiry_permanent)
+
+                    is VipExpiry.Until -> stringResource(
+                        R.string.profile_vip_expiry_until,
+                        formatExpiryDate(expiry.expiresAtMillis),
+                    )
+                }
+
+                // 会员有效期
+                if (expiryText != null) {
+                    ProfileIconText(
+                        iconRes = R.drawable.ic_time,
+                        text = expiryText,
+                        modifier = Modifier.padding(vertical = SpacingMedium),
+                        iconContentDescription = stringResource(R.string.profile_vip_expiry_description),
+                    )
+                }
+            }
         }
 
+        // 分割线
         HorizontalDivider(
             thickness = Dp.Hairline,
             color = VeylineTheme.colors.simpleListItemDivider,
         )
 
+        // 积分与信息数量统计
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = ProfileStatsMinHeight),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // 积分
             ProfileStatItem(
                 value = profile.score,
                 labelRes = R.string.profile_stat_score,
                 modifier = Modifier.weight(1f),
             )
 
+            // 已发布的信息数量
             ProfileStatItem(
                 value = profile.publishedInfoCount,
                 labelRes = R.string.profile_stat_published_info,
@@ -393,65 +460,11 @@ private fun ProfileInfoContent(
     }
 }
 
-@Composable
-private fun ProfileUpgradePrompt(
-    onRefreshClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = stringResource(R.string.profile_upgrade_hint),
-            style = VeylineTextStyles.Body,
-            color = VeylineTheme.colors.primary,
-            textAlign = TextAlign.Center,
-        )
-
-        Text(
-            text = stringResource(R.string.profile_refresh_after_upgrade),
-            style = VeylineTextStyles.Body,
-            color = VeylineTheme.colors.primary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    role = Role.Button,
-                    onClick = onRefreshClick,
-                )
-                // padding 放在 clickable 之后，内边距也算点击区域
-                .padding(SpacingMedium),
-        )
-    }
-}
-
-@Composable
-private fun ProfileVipExpiry(
-    expiry: VipExpiry,
-    modifier: Modifier = Modifier,
-) {
-    val expiryText = when (expiry) {
-        // 有效期未知时不显示
-        VipExpiry.Unknown -> return
-
-        VipExpiry.Permanent -> stringResource(R.string.profile_vip_expiry_permanent)
-
-        is VipExpiry.Until -> stringResource(
-            R.string.profile_vip_expiry_until,
-            formatExpiryDate(expiry.expiresAtMillis),
-        )
-    }
-
-    ProfileIconText(
-        iconRes = R.drawable.ic_time,
-        text = expiryText,
-        modifier = modifier.padding(vertical = SpacingMedium),
-        iconContentDescription = stringResource(R.string.profile_vip_expiry_description),
-    )
-}
-
+/**
+ * 图标加单行文字，图标颜色跟随文字颜色，读屏时合并为一个焦点
+ *
+ * @param iconContentDescription 图标有独立含义时传入，纯装饰的图标传 null
+ */
 @Composable
 private fun ProfileIconText(
     @DrawableRes iconRes: Int,
@@ -489,6 +502,7 @@ private fun ProfileIconText(
     }
 }
 
+/** 数值在上、名称在下的统计项，读屏时合并为一个焦点 */
 @Composable
 private fun ProfileStatItem(
     value: Int,
