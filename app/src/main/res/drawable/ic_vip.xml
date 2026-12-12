@@ -8,15 +8,11 @@
     <path
         android:fillColor="#000000"
         android:pathData="M12 3.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z"/>
-    <!-- 身体轮廓 -->
+    <!-- 身体轮廓，其中领带（领结和领带两段）用 evenOdd 镂空 -->
     <path
         android:fillColor="#000000"
-        android:pathData="M12 11.5c4 0 7 2 7 5v4H5v-4c0-3 3-5 7-5z"/>
-    <!-- 领带 -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M10.5 11.7v1.3l1.5.5 1.5-.5v-1.3c-.5.1-1 .2-1.5.2s-1-.1-1.5-.2z"/>
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M12 13.5l-1.5 5h3l-1.5-5z"/>
+        android:fillType="evenOdd"
+        android:pathData="M12 11.5c4 0 7 2 7 5v4H5v-4c0-3 3-5 7-5z
+            M10.5 11.7v1.3l1.5.5 1.5-.5v-1.3c-.5.1-1 .2-1.5.2s-1-.1-1.5-.2z
+            M12 13.5l-1.5 5h3l-1.5-5z"/>
 </vector>
