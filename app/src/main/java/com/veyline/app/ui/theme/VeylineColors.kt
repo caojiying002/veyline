@@ -33,8 +33,8 @@ data class VeylineColors(
     /**
      * 简单列表的分隔线和按下态背景色。
      *
-     * 目前只用于城市选择列表。信息流列表通过页面背景和 Item 间距形成宽分隔线效果，
-     * 不使用这两个颜色。
+     * 目前用于城市选择列表，以及个人中心资料卡片内的分隔线。信息流列表通过页面背景和
+     * Item 间距形成宽分隔线效果，不使用这两个颜色。
      */
     val simpleListItemDivider: Color,
     val simpleListItemPressed: Color,

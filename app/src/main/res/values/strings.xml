@@ -44,9 +44,16 @@
     <string name="login_password_label">请输入密码</string>
 
     <string name="profile_logged_out_title">登录后体验更多功能</string>
+    <string name="profile_welcome_vip">尊敬的VIP，欢迎回来</string>
+    <string name="profile_welcome_regular">欢迎回来</string>
     <string name="profile_membership_vip">VIP会员</string>
     <string name="profile_membership_regular">普通会员</string>
     <string name="profile_stat_score">积分</string>
     <string name="profile_stat_published_info">信息</string>
+    <string name="profile_upgrade_hint">升级 VIP 可查看更多资讯</string>
+    <string name="profile_refresh_after_upgrade">[ 已经升级？点击刷新 ]</string>
+    <string name="profile_vip_expiry_permanent">永久</string>
+    <string name="profile_vip_expiry_until">%1$s 到期</string>
+    <string name="profile_vip_expiry_description">VIP有效期</string>
 
 </resources>

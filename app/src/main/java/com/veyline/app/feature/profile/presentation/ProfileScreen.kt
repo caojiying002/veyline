@@ -3,6 +3,8 @@ package com.veyline.app.feature.profile.presentation
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,11 +25,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,11 +39,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -50,6 +56,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.veyline.app.R
 import com.veyline.app.feature.profile.domain.model.Membership
 import com.veyline.app.feature.profile.domain.model.UserProfile
+import com.veyline.app.feature.profile.domain.model.VipExpiry
 import com.veyline.app.ui.components.AppButton
 import com.veyline.app.ui.components.AppCard
 import com.veyline.app.ui.components.AppErrorContent
@@ -66,6 +73,9 @@ import com.veyline.app.ui.theme.SpacingSmall
 import com.veyline.app.ui.theme.ToolbarHeight
 import com.veyline.app.ui.theme.VeylineTextStyles
 import com.veyline.app.ui.theme.VeylineTheme
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private const val VIEW_MODEL_KEY = "profile"
 
@@ -312,9 +322,23 @@ private fun ProfileInfoContent(
     ) {
         val isVip = profile.membership is Membership.Vip
 
-        // TODO Text()
+        Text(
+            text = stringResource(
+                if (isVip) {
+                    R.string.profile_welcome_vip
+                } else {
+                    R.string.profile_welcome_regular
+                },
+            ),
+            style = VeylineTextStyles.Title,
+            color = VeylineTheme.colors.textContent,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(vertical = SpacingMedium),
+        )
 
         Row(
+            modifier = Modifier.padding(vertical = SpacingMedium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ProfileIconText(
@@ -340,12 +364,13 @@ private fun ProfileInfoContent(
         when (val membership = profile.membership) {
             Membership.Regular -> ProfileUpgradePrompt(onRefreshClick = onRefreshClick)
 
-            is Membership.Vip -> {
-                // TODO 有效期
-            }
+            is Membership.Vip -> ProfileVipExpiry(membership.expiry)
         }
 
-        // TODO 分割线
+        HorizontalDivider(
+            thickness = Dp.Hairline,
+            color = VeylineTheme.colors.simpleListItemDivider,
+        )
 
         Row(
             modifier = Modifier
@@ -373,9 +398,58 @@ private fun ProfileUpgradePrompt(
     onRefreshClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // TODO Text()
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.profile_upgrade_hint),
+            style = VeylineTextStyles.Body,
+            color = VeylineTheme.colors.primary,
+            textAlign = TextAlign.Center,
+        )
 
-    // TODO Text()
+        Text(
+            text = stringResource(R.string.profile_refresh_after_upgrade),
+            style = VeylineTextStyles.Body,
+            color = VeylineTheme.colors.primary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onRefreshClick,
+                )
+                // padding 放在 clickable 之后，内边距也算点击区域
+                .padding(SpacingMedium),
+        )
+    }
+}
+
+@Composable
+private fun ProfileVipExpiry(
+    expiry: VipExpiry,
+    modifier: Modifier = Modifier,
+) {
+    val expiryText = when (expiry) {
+        // 有效期未知时不显示
+        VipExpiry.Unknown -> return
+
+        VipExpiry.Permanent -> stringResource(R.string.profile_vip_expiry_permanent)
+
+        is VipExpiry.Until -> stringResource(
+            R.string.profile_vip_expiry_until,
+            formatExpiryDate(expiry.expiresAtMillis),
+        )
+    }
+
+    ProfileIconText(
+        iconRes = R.drawable.ic_time,
+        text = expiryText,
+        modifier = modifier.padding(vertical = SpacingMedium),
+        iconContentDescription = stringResource(R.string.profile_vip_expiry_description),
+    )
 }
 
 @Composable
@@ -444,3 +518,8 @@ private fun ProfileStatItem(
         )
     }
 }
+
+/** 按设备当前时区，把 Unix 毫秒时间戳格式化为 yyyy-MM-dd */
+private fun formatExpiryDate(expiresAtMillis: Long): String =
+    SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(expiresAtMillis))
+

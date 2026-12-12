@@ -35,7 +35,7 @@ sealed interface VipExpiry {
     /**
      * VIP 会员有效期截止到某个时间
      *
-     * @property expiresAtMillis 到期时间，以 UTC 毫秒时间戳表示
+     * @property expiresAtMillis 到期时间，以 Unix 毫秒时间戳表示
      */
     data class Until(val expiresAtMillis: Long) : VipExpiry
 
