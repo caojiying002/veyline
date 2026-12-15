@@ -86,6 +86,27 @@ private val ProfileStatsMinHeight = 80.dp
 
 private val ProfileIconSize = 16.sp
 
+/**
+ * 个人中心的功能菜单项，按网格从左到右、从上到下的顺序声明
+ *
+ * @property requireLogin 点击前是否需要已登录，未登录时引导到登录页
+ */
+private enum class ProfileMenuItem(
+    @DrawableRes val iconRes: Int,
+    @StringRes val labelRes: Int,
+    val requireLogin: Boolean,
+) {
+    PostInfo(R.drawable.ic_post_info, R.string.profile_menu_post_info, requireLogin = true),
+    MyInfo(R.drawable.ic_my_info, R.string.profile_menu_my_info, requireLogin = true),
+    MyFavorite(R.drawable.ic_my_favorite, R.string.profile_menu_my_favorite, requireLogin = true),
+    VipUpgrade(R.drawable.ic_vip_upgrade, R.string.profile_menu_vip_upgrade, requireLogin = true),
+    EditProfile(R.drawable.ic_edit_profile, R.string.profile_menu_edit_profile, requireLogin = true),
+    PointsRule(R.drawable.ic_points_rule, R.string.profile_menu_points_rule, requireLogin = false),
+    Help(R.drawable.ic_help, R.string.profile_menu_help, requireLogin = false),
+    Contact(R.drawable.ic_contact, R.string.profile_menu_contact, requireLogin = false),
+    Logout(R.drawable.ic_logout, R.string.profile_menu_logout, requireLogin = true),
+}
+
 @Composable
 fun ProfileRoute(
     onNavigateToLogin: () -> Unit,
