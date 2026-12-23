@@ -63,7 +63,7 @@ import com.veyline.app.ui.components.AppButton
 import com.veyline.app.ui.components.AppCard
 import com.veyline.app.ui.components.AppErrorContent
 import com.veyline.app.ui.components.AppLoadingContent
-import com.veyline.app.ui.error.UiError
+import com.veyline.app.ui.error.toMessage
 import com.veyline.app.ui.theme.CardContentPaddingHorizontal
 import com.veyline.app.ui.theme.DefaultHorizontalSpace
 import com.veyline.app.ui.theme.DividerHeightHalf
@@ -358,11 +358,7 @@ private fun ProfileLoggedInCard(
 
             is ProfileLoadState.Error ->
                 AppErrorContent(
-                    message = when (loadState.error) {
-                        UiError.Connection -> stringResource(R.string.error_connection)
-                        UiError.Technical -> stringResource(R.string.error_technical)
-                        is UiError.DisplayReady -> loadState.error.message
-                    }, // TODO 全项目抽取工具函数，实际企业开发中还需要考虑 View 体系使用
+                    message = loadState.error.toMessage(),
                     onRetryClick = onRetryClick,
                     modifier = Modifier.heightIn(min = ProfileCardMinHeight),
                 )

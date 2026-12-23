@@ -30,6 +30,7 @@ import com.veyline.app.ui.components.AppLoadingContent
 import com.veyline.app.ui.components.CitySelectionListDivider
 import com.veyline.app.ui.components.CitySelectionListItem
 import com.veyline.app.ui.error.UiError
+import com.veyline.app.ui.error.toMessage
 import com.veyline.app.ui.theme.VeylineTheme
 
 private const val VIEW_MODEL_KEY = "merchant:province_selection"
@@ -128,14 +129,8 @@ fun MerchantProvinceSelectionScreen(
 
                 // 已排除无内容加载；无内容且存在错误时显示全屏错误状态
                 uiError != null && !uiState.hasContent -> {
-                    val message = when (uiError) {
-                        UiError.Connection -> stringResource(R.string.error_connection)
-                        UiError.Technical -> stringResource(R.string.error_technical)
-                        is UiError.DisplayReady -> uiError.message
-                    }
-
                     AppErrorContent(
-                        message = message,
+                        message = uiError.toMessage(),
                         onRetryClick = onRetryClick,
                         modifier = Modifier.windowInsetsPadding(bottomInsets),
                     )

@@ -35,6 +35,7 @@ import com.veyline.app.ui.components.AppPagingErrorFooter
 import com.veyline.app.ui.components.AppPagingLoadingFooter
 import com.veyline.app.ui.components.CitySelectionTopBar
 import com.veyline.app.ui.error.UiError
+import com.veyline.app.ui.error.toMessage
 import com.veyline.app.ui.error.toUiError
 import com.veyline.app.ui.theme.DefaultHorizontalSpace
 import com.veyline.app.ui.theme.DividerHeight
@@ -234,9 +235,5 @@ private fun pagingErrorMessage(error: Throwable): String {
     val uiError = (error as? PagingFailureException)?.toUiError()
         ?: UiError.Technical
 
-    return when (uiError) {
-        UiError.Connection -> stringResource(R.string.error_connection)
-        UiError.Technical -> stringResource(R.string.error_technical)
-        is UiError.DisplayReady -> uiError.message
-    }
+    return uiError.toMessage()
 }

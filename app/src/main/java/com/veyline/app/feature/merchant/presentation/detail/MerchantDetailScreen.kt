@@ -50,6 +50,7 @@ import com.veyline.app.ui.components.AppErrorContent
 import com.veyline.app.ui.components.AppLoadingContent
 import com.veyline.app.ui.components.DetailImageGrid
 import com.veyline.app.ui.error.UiError
+import com.veyline.app.ui.error.toMessage
 import com.veyline.app.ui.theme.DefaultHorizontalSpace
 import com.veyline.app.ui.theme.DividerHeight
 import com.veyline.app.ui.theme.SpacingLarge
@@ -182,14 +183,8 @@ fun MerchantDetailScreen(
                 }
 
                 uiError != null -> {
-                    val message = when (uiError) {
-                        UiError.Connection -> stringResource(R.string.error_connection)
-                        UiError.Technical -> stringResource(R.string.error_technical)
-                        is UiError.DisplayReady -> uiError.message
-                    }
-
                     AppErrorContent(
-                        message = message,
+                        message = uiError.toMessage(),
                         onRetryClick = onRetryClick,
                         modifier = Modifier.windowInsetsPadding(bottomInsets),
                     )

@@ -1,6 +1,5 @@
 package com.veyline.app.feature.auth.presentation.login
 
-import android.annotation.SuppressLint
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -44,7 +43,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.veyline.app.R
 import com.veyline.app.ui.components.AppBackTopBar
 import com.veyline.app.ui.components.AppButton
-import com.veyline.app.ui.error.UiError
+import com.veyline.app.ui.error.toMessage
 import com.veyline.app.ui.theme.SpacingExtraLarge
 import com.veyline.app.ui.theme.SpacingLarge
 import com.veyline.app.ui.theme.VeylineTheme
@@ -53,7 +52,6 @@ import com.veyline.app.ui.theme.withLineHeightFix
 
 private const val VIEW_MODEL_KEY = "auth:login"
 
-@SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 fun LoginRoute(
     onNavigateBack: () -> Unit,
@@ -66,6 +64,7 @@ fun LoginRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnLoginSuccess by rememberUpdatedState(onLoginSuccess)
 
@@ -76,11 +75,7 @@ fun LoginRoute(
                     LoginEffect.LoginSucceeded -> currentOnLoginSuccess()
 
                     is LoginEffect.ShowGeneralError -> {
-                        val message = when (val error = effect.error) {
-                            UiError.Connection -> context.getString(R.string.error_connection)
-                            UiError.Technical -> context.getString(R.string.error_technical)
-                            is UiError.DisplayReady -> error.message
-                        }
+                        val message = effect.error.toMessage(resources)
                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()     // 未来可能改用国内风格自定义的Toast类似物
                     }
                 }
