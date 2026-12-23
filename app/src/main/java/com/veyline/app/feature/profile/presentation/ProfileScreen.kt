@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -86,12 +87,18 @@ private val ProfileStatsMinHeight = 80.dp
 
 private val ProfileIconSize = 16.sp
 
+/** 功能菜单的列数，每行等宽排列 */
+private const val ProfileMenuColumnCount = 4
+
+/** 功能菜单图标的显示大小，使用 dp 不随字体缩放 */
+private val ProfileMenuIconSize = 32.dp
+
 /**
  * 个人中心的功能菜单项，按网格从左到右、从上到下的顺序声明
  *
  * @property requireLogin 点击前是否需要已登录，未登录时引导到登录页
  */
-private enum class ProfileMenuItem(
+enum class ProfileMenuItem(
     @DrawableRes val iconRes: Int,
     @StringRes val labelRes: Int,
     val requireLogin: Boolean,
@@ -134,9 +141,8 @@ fun ProfileRoute(
         onRegisterClick = onNavigateToRegister,
         onRefreshClick = { viewModel.onAction(ProfileAction.Refresh) },
         onRetryClick = { viewModel.onAction(ProfileAction.Retry) },
-        onLogoutClick = {
-            // TODO 需要补上确认Dialog，目前快速跑通业务逻辑省略了Dialog
-            viewModel.onAction(ProfileAction.Logout)
+        onMenuClick = {
+            // TODO
         },
         modifier = modifier,
     )
@@ -149,7 +155,7 @@ fun ProfileScreen(
     onRegisterClick: () -> Unit,
     onRefreshClick: () -> Unit,
     onRetryClick: () -> Unit,
-    onLogoutClick: () -> Unit,
+    onMenuClick: (ProfileMenuItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -184,6 +190,14 @@ fun ProfileScreen(
             )
 
             // 功能菜单
+            ProfileMenuSection(
+                isLoggedIn = uiState.accountState is ProfileAccountState.LoggedIn,
+                onMenuClick = onMenuClick,
+                modifier = Modifier.padding(
+                    horizontal = DefaultHorizontalSpace,
+                    vertical = DividerHeightHalf,
+                ),
+            )
         }
     }
 }
@@ -550,6 +564,77 @@ private fun ProfileStatItem(
             style = VeylineTextStyles.Body,
             color = VeylineTheme.colors.textContent,
             maxLines = 1,
+        )
+    }
+}
+
+/**
+ * 个人中心的功能菜单区域，未登录时不显示“退出登录”
+ */
+@Composable
+private fun ProfileMenuSection(
+    isLoggedIn: Boolean,
+    onMenuClick: (ProfileMenuItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val menuItems = ProfileMenuItem.entries.filter { isLoggedIn || it != ProfileMenuItem.Logout }
+
+    AppCard(modifier = modifier) {
+        Grid(
+            config = {
+                // 4 列等宽，行高由内容决定
+                repeat(ProfileMenuColumnCount) {
+                    column(1.fr)
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            menuItems.forEach { item ->
+                ProfileMenuCell(
+                    iconRes = item.iconRes,
+                    labelRes = item.labelRes,
+                    onClick = { onMenuClick(item) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+/** 功能菜单中的单个菜单格，图标在上、文案在下 */
+@Composable
+private fun ProfileMenuCell(
+    @DrawableRes iconRes: Int,
+    @StringRes labelRes: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = SpacingSmall, vertical = SpacingLarge),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // 无障碍：图标仅装饰，避免重复朗读菜单标题
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = VeylineTheme.colors.primary,
+            modifier = Modifier.size(ProfileMenuIconSize),
+        )
+
+        Spacer(modifier = Modifier.height(SpacingMedium))
+
+        Text(
+            text = stringResource(labelRes),
+            style = VeylineTextStyles.Body,
+            color = VeylineTheme.colors.textContent,
+            textAlign = TextAlign.Center,
         )
     }
 }
