@@ -1,5 +1,6 @@
 package com.veyline.app.feature.profile.presentation
 
+import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -127,6 +128,8 @@ fun ProfileRoute(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isLoggedIn = uiState.accountState is ProfileAccountState.LoggedIn
+
     LaunchedEffect(viewModel) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.effect.collect { effect ->
@@ -141,8 +144,28 @@ fun ProfileRoute(
         onRegisterClick = onNavigateToRegister,
         onRefreshClick = { viewModel.onAction(ProfileAction.Refresh) },
         onRetryClick = { viewModel.onAction(ProfileAction.Retry) },
-        onMenuClick = {
-            // TODO
+        onMenuClick = { item ->
+            when {
+                // 边界防御：登录状态读取完成前忽略点击，避免误跳转登录页
+                uiState.accountState == ProfileAccountState.Initializing -> Unit
+
+                // 需要登录但未登录，先引导登录
+                item.requireLogin && !isLoggedIn -> onNavigateToLogin()
+
+                item == ProfileMenuItem.Logout -> {
+                    // TODO 补充退出登录确认 Dialog
+                    viewModel.onAction(ProfileAction.Logout)
+                }
+
+                // 其余菜单对应的页面尚未实现
+                else -> {
+                    Toast.makeText(
+                        context,
+                        R.string.feature_not_available_yet,
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
         },
         modifier = modifier,
     )
